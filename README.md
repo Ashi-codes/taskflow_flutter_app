@@ -52,7 +52,7 @@ lib/
 
 ### 1️⃣ Clone Repository
 
-git clone https://github.com/your-username/taskflow.git
+git clone https://github.com/Ashi-codes/taskflow_flutter_app.git
 
 2️⃣ Install Dependencies
 flutter pub get
