@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'home_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -25,53 +26,42 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     if (_formKey.currentState!.validate()) {
-      final prefs = await SharedPreferences.getInstance();
+      try {
+        String email = _emailController.text.trim().toLowerCase();
+        String password = _passwordController.text.trim();
 
-      String email = _emailController.text.trim().toLowerCase();
-      String password = _passwordController.text.trim();
-
-      String? savedPassword =
-      prefs.getString("user_password_$email");
-
-      if (savedPassword == null) {
-        // New User
-        await prefs.setString(
-          "user_password_$email",
-          password,
+        // 🔥 Firebase Login
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email,
+          password: password,
         );
-      } else {
-        // Existing User
-        if (savedPassword != password) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: const Text(
-                "Wrong password for this email",
-                style: TextStyle(color: Colors.white),
-              ),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          );
-          return;
+
+        if (!mounted) return;
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const HomeScreen(),
+          ),
+        );
+      } on FirebaseAuthException catch (e) {
+        String message = "Login failed";
+
+        if (e.code == 'user-not-found') {
+          message = "No user found for this email";
+        } else if (e.code == 'wrong-password') {
+          message = "Wrong password";
+        } else if (e.code == 'invalid-email') {
+          message = "Invalid email";
         }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
-
-      await prefs.setString(
-        "currentUser",
-        email,
-      );
-
-      if (!mounted) return;
-
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomeScreen(),
-        ),
-      );
     }
   }
 
@@ -171,6 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 25),
 
+                    // Email
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
@@ -182,19 +173,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (value == null || value.isEmpty) {
                           return "Please enter email";
                         }
-
-                        if (!RegExp(
-                          r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                        ).hasMatch(value.trim())) {
-                          return "Enter a valid email";
-                        }
-
                         return null;
                       },
                     ),
 
                     const SizedBox(height: 16),
 
+                    // Password
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
@@ -219,53 +204,24 @@ class _LoginScreenState extends State<LoginScreen> {
                         if (value == null || value.isEmpty) {
                           return "Please enter password";
                         }
-
-                        if (value.length < 6) {
-                          return "Password must be at least 6 characters";
-                        }
-
                         return null;
                       },
                     ),
 
-                    const SizedBox(height: 10),
-
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {
-                          if (_emailController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text("Please enter email first")),
-                            );
-                            return;
-                          }
-
-                          showDialog(
-                            context: context,
-                            builder: (context) => AlertDialog(
-                              title: const Text("Reset Password"),
-                              content: Text(
-                                "Password reset link sent to:\n${_emailController.text.trim()}",
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  child: const Text("OK"),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                        child: const Text(
-                          "Forgot Password?",
-                          style: TextStyle(color: Colors.deepPurple),
-                        ),
-                      ),
+                    const SizedBox(height: 20),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const RegisterScreen(),
+                          ),
+                        );
+                      },
+                      child: const Text("Create new account"),
                     ),
 
-                    const SizedBox(height: 10),
-
+                    // Login Button
                     SizedBox(
                       width: double.infinity,
                       height: 52,
